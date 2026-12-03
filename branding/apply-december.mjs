@@ -81,10 +81,16 @@ import { takeShareDraft } from '/utils/blanzis-share-inbox.js';`],
     if (draft && !signal?.aborted) openNoteModal({ mode: 'create', draft });
   }).catch(() => window.yuvomi?.showToast(t('common.errorGeneric'), 'danger'));`],
   ['function openNoteModal({ mode, note = null, projectCategoryId = null }) {', 'function openNoteModal({ mode, note = null, projectCategoryId = null, draft = null }) {'],
+  ['    <div class="form-group note-editor__title">', '    ${draft ? shareDestinationMarkup(state.categories) : \'\'}\n    <div class="form-group note-editor__title">'],
   ["value=\"${esc(isEdit && note.title ? note.title : '')}\"", "value=\"${esc(isEdit ? note.title || '' : draft?.title || '')}\""],
   ["${esc(isEdit ? note.content : '')}</textarea>", "${esc(isEdit ? note.content : draft?.content || '')}</textarea>"],
   ['      const imageEditor = wireNoteImageEditor(panel, note);', `      const imageEditor = wireNoteImageEditor(panel, note);
       if (draft?.images.length) imageEditor.addFiles(draft.images);`],
+  [`        const category_ids = [...panel.querySelectorAll('input[name="note-category"]:checked')]
+          .map((input) => Number(input.value));`, `        const category_ids = [...panel.querySelectorAll('input[name="note-category"]:checked')]
+          .map((input) => Number(input.value));
+        const sharedRoom = Number(panel.querySelector('#blanzis-share-room')?.value);
+        if (sharedRoom > 0 && !category_ids.includes(sharedRoom)) category_ids.push(sharedRoom);`],
 ]);
 
 patch('server/routes/tasks.js', [

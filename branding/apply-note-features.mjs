@@ -130,7 +130,7 @@ writeFileSync(notesRoute, notesSource.replaceAll(categoryConflict,
 
 patch('public/pages/notes.js', [
   ["import { esc, renderMarkdownLight } from '/utils/html.js';", `import { esc, renderMarkdownLight } from '/utils/html.js';
-import { noteMediaMarkup, renderNoteMedia, noteImageEditorMarkup, wireNoteImageEditor, renderNoteProjects, words, wireNotePreviewToggle, renderNoteGridLinks, disconnectNoteGridLinks, noteOverviewImages } from '/utils/blanzis-notes-extras.js';`],
+import { noteMediaMarkup, renderNoteMedia, noteImageEditorMarkup, wireNoteImageEditor, renderNoteProjects, words, wireNotePreviewToggle, renderNoteGridLinks, disconnectNoteGridLinks, noteOverviewImages, shareDestinationMarkup } from '/utils/blanzis-notes-extras.js';`],
   ['  filterCategoryIds: [],', '  filterCategoryIds: [],\n  activeProjectId: null,'],
   ['        <div class="notes-filters page-chip-row"', '        <section class="blanzis-projects" id="blanzis-projects"></section>\n        <div class="blanzis-notes-view">\n        <div class="notes-filters page-chip-row"'],
   ['        <div id="notes-grid"', `          <button type="button" id="blanzis-note-preview-toggle" class="blanzis-notes-view__toggle" aria-label="\${words('Notizvorschau', 'Note previews')}" title="\${words('Notizvorschau', 'Note previews')}">

@@ -76,6 +76,7 @@
 .move-item__edit { flex: none; font-size: .78rem; }
 .move-link { flex: 1; display: flex; align-items: center; gap: .65rem; min-width: 0; text-decoration: none; }
 .move-link img { inline-size: 3.5rem; block-size: 2.75rem; object-fit: cover; border-radius: var(--radius-xs); }
+.move-link__details { margin-block-start: .45rem; }
 .move-idea { display: grid; gap: .25rem; text-decoration: none; }
 .move-idea > span { white-space: pre-wrap; }
 .move-idea > span:not(.move-idea__images) {

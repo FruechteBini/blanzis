@@ -15,9 +15,12 @@ function webUrl(value) {
   }
 }
 
-function noteHref(note) {
-  const content = note.content?.trim() || '';
-  return /[\s<>]/.test(content) ? null : webUrl(content);
+function noteLink(note) {
+  const lines = (note.content?.trim() || '').split('\n');
+  const last = lines.pop().trim();
+  if (!/^https?:\/\/[^\s<>]+$/i.test(last)) return null;
+  const url = webUrl(last);
+  return url ? { url, text: lines.join('\n').trim() } : null;
 }
 
 function sectionHtml(title, kind, writable, formFields) {
@@ -48,13 +51,24 @@ function taskHtml(task, writable) {
   </li>`;
 }
 
-function linkHtml(note, url) {
+function noteImages(note) {
+  if (!note.preview_images?.length) return '';
+  return `<span class="move-idea__images">${note.preview_images.map(image =>
+    `<img src="/api/v1/notes/${idOf(note.id)}/images/${idOf(image.id)}" alt="${esc(image.filename)}" loading="lazy">`).join('')}</span>`;
+}
+
+function linkHtml(note, { url, text }) {
   const path = `/notes?open=${idOf(note.id)}`;
-  return `<li class="move-item move-item--link">
-    <a class="move-link" href="${esc(url.href)}" target="_blank" rel="noopener noreferrer" data-preview="${idOf(note.id)}">
-      <span><strong>${esc(note.title || url.hostname)}</strong><small>${esc(url.hostname)}</small></span>
-    </a>
-    <a class="move-item__edit" href="${path}" data-open="${path}" aria-label="Notiz zu ${esc(note.title || url.hostname)} öffnen">Notiz</a>
+  return `<li class="move-item">
+    <div class="move-item--link">
+      <a class="move-link" href="${esc(url.href)}" target="_blank" rel="noopener noreferrer" data-preview="${idOf(note.id)}">
+        <span><strong>${esc(note.title || url.hostname)}</strong><small>${esc(url.hostname)}</small></span>
+      </a>
+      <a class="move-item__edit" href="${path}" data-open="${path}" aria-label="Notiz zu ${esc(note.title || url.hostname)} öffnen">Notiz</a>
+    </div>
+    ${text || note.preview_images?.length ? `<a class="move-idea move-link__details" href="${path}" data-open="${path}">
+      ${text ? `<span>${esc(text)}</span>` : ''}${noteImages(note)}
+    </a>` : ''}
   </li>`;
 }
 
@@ -62,10 +76,9 @@ function ideaHtml(note) {
   const path = `/notes?open=${idOf(note.id)}`;
   return `<li class="move-item">
     <a class="move-idea" href="${path}" data-open="${path}">
-      <strong>${esc(note.title || 'Idee')}</strong>
-      <span>${esc(note.content)}</span>
-      ${(note.preview_images || []).length ? `<span class="move-idea__images">${note.preview_images.map(image =>
-        `<img src="/api/v1/notes/${idOf(note.id)}/images/${idOf(image.id)}" alt="${esc(image.filename)}" loading="lazy">`).join('')}</span>` : ''}
+      <strong>${esc(note.title || note.preview_images?.[0]?.filename || 'Idee')}</strong>
+      ${note.content ? `<span>${esc(note.content)}</span>` : ''}
+      ${noteImages(note)}
     </a>
   </li>`;
 }
@@ -130,8 +143,8 @@ export async function render(container, { signal } = {}) {
     const links = [];
     const ideas = [];
     for (const note of assigned) {
-      const url = noteHref(note);
-      if (url) links.push(linkHtml(note, url));
+      const link = noteLink(note);
+      if (link) links.push(linkHtml(note, link));
       else ideas.push(ideaHtml(note));
     }
     fill(board.querySelector('[data-items="links"]'), links, 'Noch keine Links.');

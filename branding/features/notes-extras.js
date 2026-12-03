@@ -194,6 +194,20 @@ export function noteMediaMarkup() {
   return '<div class="blanzis-note-media" data-blanzis-note-media></div>';
 }
 
+export function shareDestinationMarkup(categories) {
+  const prefix = 'Umzug · ';
+  const rooms = categories.filter(category => category.scope === 'household' && category.name.startsWith(prefix));
+  if (!rooms.length) return '';
+  return `<div class="form-group">
+    <label class="form-label" for="blanzis-share-room">${words('Teilen nach', 'Share to')}</label>
+    <select class="form-input" id="blanzis-share-room">
+      <option value="">${words('Notizen', 'Notes')}</option>
+      <optgroup label="Umzug">${rooms.map(({ id, name }) =>
+        `<option value="${Number(id)}">${esc(name.slice(prefix.length))}</option>`).join('')}</optgroup>
+    </select>
+  </div>`;
+}
+
 export function renderNoteMedia(container, note, content = note?.content) {
   const root = container.querySelector('[data-blanzis-note-media]');
   if (!root) return;
