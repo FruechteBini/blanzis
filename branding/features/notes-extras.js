@@ -288,10 +288,8 @@ export function wireNoteImageEditor(panel, note) {
     }).finally(() => { pending = input.disabled = false; });
   }
 
-  input.addEventListener('change', async () => {
-    if (pending || saving || !input.files.length) return;
-    const files = [...input.files];
-    input.value = '';
+  async function addFiles(files) {
+    if (pending || saving || !files.length) return;
     status.textContent = '';
     if (files.length + saved.length - removed.size + added.length > limit) {
       status.textContent = words('Bis zu sechs Bilder pro Notiz.', 'Up to six images per note.');
@@ -308,8 +306,14 @@ export function wireNoteImageEditor(panel, note) {
     } finally {
       pending = input.disabled = false;
     }
+  }
+  input.addEventListener('change', () => {
+    const files = [...input.files];
+    input.value = '';
+    addFiles(files);
   });
   return {
+    addFiles,
     get busy() { return pending; },
     get hasImages() { return saved.length - removed.size + added.length > 0; },
     setSaving(value) { saving = value; input.disabled = pending || saving; },

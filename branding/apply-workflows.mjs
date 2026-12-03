@@ -19,25 +19,6 @@ for (const [file, target] of Object.entries({
 
 patch('public/pages/calendar.js', [
   ["import { t, getLocale,", "import { calendarTaskRow } from '/utils/blanzis-calendar-task-ui.js';\nimport { t, getLocale,"],
-  ["  if (view === 'month') return getMonthRange(cursor);", "  if (view === 'month') return fourWeekSpan(cursor);"],
-  ['function getMonthRange(dateStr, weekStart = state.weekStart) {', `function fourWeekSpan(cursor, today = state.today, weekStart = state.weekStart) {
-  const weekday = new Date(today + 'T00:00:00').getDay();
-  const startOfCurrentWeek = addDays(today, -(weekday - weekStart + 7) % 7);
-  const daysFromStart = (Date.parse(cursor) - Date.parse(startOfCurrentWeek)) / 86400000;
-  const from = addDays(startOfCurrentWeek, 28 * Math.floor(daysFromStart / 28));
-  return { from, to: addDays(from, 27), weeks: 4 };
-}
-
-function getMonthRange(dateStr, weekStart = state.weekStart) {`],
-  ["if (view === 'month')  return monthCollapsed && mobile ? { unit: 'week', days: 7 } : { unit: 'month', days: 0 };", "if (view === 'month')  return monthCollapsed && mobile ? { unit: 'week', days: 7 } : { unit: 'days', days: 28 };"],
-  ["  if (String(date).slice(0, 7) !== String(cursor).slice(0, 7)) return 'change-month';", "  const { from, to } = fourWeekSpan(cursor);\n  if (date < from || date > to) return 'change-month';"],
-  ["  if (state.view === 'month')  setPeriodTitle(lbl, formatMonthYear(year, d.getMonth() + 1));", `  if (state.view === 'month') {
-    const { from, to } = fourWeekSpan(state.cursor);
-    setPeriodTitle(lbl, t('calendar.dayRangeLabel', { from: formatDayMonth(from), to: formatDayMonth(to) }));
-  }`],
-  ["  const { from, weeks } = monthGridSpan(state.cursor);\n  const month = new Date(state.cursor + 'T00:00:00').getMonth();", "  const { from, weeks } = fourWeekSpan(state.cursor);"],
-  ["    case 'PageUp':     return addMonthsClamped(date, -1);\n    case 'PageDown':   return addMonthsClamped(date, 1);", "    case 'PageUp':     return addDays(date, -28);\n    case 'PageDown':   return addDays(date, 28);"],
-  ["    return { date, inMonth: new Date(date + 'T00:00:00').getMonth() === month };", "    return { date, inMonth: true };"],
   ['    selectMonthDay(date);\n    return;', `    selectMonthDay(date);
     const view = _container?.querySelector('#cal-body > .month-view--split');
     const list = _container?.querySelector('#cal-body > #month-list');

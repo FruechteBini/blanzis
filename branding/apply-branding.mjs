@@ -4,6 +4,10 @@ import { basename, extname, join } from 'node:path';
 const newName = 'Blanzis';
 const displayName = /\bYuvomi\b(?!\/)/g;
 const frontendExtensions = new Set(['.css', '.html', '.js', '.json']);
+const shareTarget = {
+  action: '/blanzis-share', method: 'POST', enctype: 'multipart/form-data',
+  params: { title: 'title', text: 'text', url: 'url', files: [{ name: 'images', accept: ['image/jpeg', 'image/png', 'image/webp'] }] },
+};
 
 function rewrite(path, transform) {
   const original = readFileSync(path, 'utf8');
@@ -29,13 +33,16 @@ function changeManifestName(source) {
   const manifest = JSON.parse(source);
   manifest.name = newName;
   manifest.short_name = newName;
+  manifest.start_url = '/calendar';
+  manifest.share_target = shareTarget;
   return `${JSON.stringify(manifest, null, 2)}\n`;
 }
 
 function changeServerManifest(source) {
   const original = 'name: `${appName} Familienplaner`,';
   if (!source.includes(original)) throw new Error('The upstream manifest format changed');
-  return renameBrand(source).replace(original, 'name: appName,');
+  return renameBrand(source).replace(original, 'name: appName,')
+    .replace("    start_url: '/',", `    start_url: '/calendar',\n    share_target: ${JSON.stringify(shareTarget)},`);
 }
 
 const mode = process.argv[2];
@@ -57,6 +64,7 @@ if (mode === 'frontend') {
   ];
   rewrite('server/index.js', changeServerManifest);
   for (const path of brandedServerFiles) rewrite(path, renameBrand);
+  rewrite('server/settings/values.ts', (source) => source.replace('MOBILE_NAV_ORDER_RE = /^(tasks|calendar|kitchen', 'MOBILE_NAV_ORDER_RE = /^(dashboard|tasks|kitchen'));
 } else {
   throw new Error(`Expected a branding stage, received ${basename(mode ?? 'none')}`);
 }
