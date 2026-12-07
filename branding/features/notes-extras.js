@@ -218,11 +218,20 @@ export function shareDestinationMarkup(categories, draft = null) {
   </div>`;
 }
 
-export function wireShareDestination(panel) {
+export function wireShareDestination(panel, draft) {
   const target = panel.querySelector('#blanzis-share-target');
   if (!target) return;
   const normalPicker = panel.querySelector('.note-category-editor');
   if (normalPicker) normalPicker.style.display = 'none';
+  const link = sharedLinkUrl(draft);
+  if (link) {
+    const title = panel.querySelector('#note-title');
+    if (!title.value.trim()) title.value = new URL(link).hostname;
+    const initial = title.value;
+    api.get('/notes/link-metadata?url=' + encodeURIComponent(link)).then(({ data }) => {
+      if (panel.isConnected && title.value === initial && data?.title?.trim()) title.value = data.title.trim().slice(0, 100);
+    }).catch(() => {});
+  }
   const update = () => {
     panel.querySelector('[data-share-notes]').hidden = target.value !== 'notes';
     panel.querySelector('[data-share-moving]').hidden = target.value !== 'moving';

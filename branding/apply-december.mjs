@@ -78,17 +78,8 @@ patch('public/pages/notes.js', [
   ["import { esc, renderMarkdownLight } from '/utils/html.js';", `import { esc, renderMarkdownLight } from '/utils/html.js';
 import { takeShareDraft } from '/utils/blanzis-share-inbox.js';`],
   ['  openNoteFromQuery();', `  openNoteFromQuery();
-  if (!readOnly()) takeShareDraft().then(async draft => {
-    if (!draft || signal?.aborted) return;
-    const link = sharedLinkUrl(draft);
-    if (link) {
-      try {
-        const preview = await api.get('/notes/link-metadata?url=' + encodeURIComponent(link));
-        draft.title = preview.data?.title?.trim().slice(0, 100) || draft.title || new URL(link).hostname;
-        draft.preview = preview.data;
-      } catch { draft.title ||= new URL(link).hostname; }
-    }
-    if (!signal?.aborted) openNoteModal({ mode: 'create', draft });
+  if (!readOnly()) takeShareDraft().then(draft => {
+    if (draft && !signal?.aborted) openNoteModal({ mode: 'create', draft });
   }).catch(() => window.yuvomi?.showToast(t('common.errorGeneric'), 'danger'));`],
   ['function openNoteModal({ mode, note = null, projectCategoryId = null }) {', 'function openNoteModal({ mode, note = null, projectCategoryId = null, draft = null }) {'],
   ['    <div class="form-group note-editor__title">', '    ${draft ? shareDestinationMarkup(state.categories, draft) : \'\'}\n    <div class="form-group note-editor__title">'],
@@ -96,7 +87,7 @@ import { takeShareDraft } from '/utils/blanzis-share-inbox.js';`],
   ["${esc(isEdit ? note.content : '')}</textarea>", "${esc(isEdit ? note.content : draft?.content || '')}</textarea>"],
   ['      const imageEditor = wireNoteImageEditor(panel, note);', `      const imageEditor = wireNoteImageEditor(panel, note);
       if (draft?.images.length) imageEditor.addFiles(draft.images);
-      if (draft) wireShareDestination(panel);`],
+      if (draft) wireShareDestination(panel, draft);`],
   ["        const title   = panel.querySelector('#note-title').value.trim() || null;", "        let title   = panel.querySelector('#note-title').value.trim() || null;"],
   ["        const cnt     = panel.querySelector('#note-content').value.trim();", "        let cnt     = panel.querySelector('#note-content').value.trim();"],
   [`        const category_ids = [...panel.querySelectorAll('input[name="note-category"]:checked')]
