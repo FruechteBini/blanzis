@@ -26,12 +26,13 @@ function noteLink(note) {
 function sectionHtml(title, kind, writable, formFields) {
   return `<section class="move-panel" aria-labelledby="move-${kind}-heading">
     <div class="move-panel__head">
-      <h2 id="move-${kind}-heading">${title}</h2>
+      <div class="move-panel__heading"><span class="move-panel__icon" aria-hidden="true">${{ tasks: '✓', links: '↗', ideas: '✦' }[kind]}</span>
+      <div><h2 id="move-${kind}-heading">${title}</h2><p>${{ tasks: 'Schritt für Schritt erledigen', links: 'Alles Wichtige griffbereit', ideas: 'Inspiration für euer Zuhause' }[kind]}</p></div></div>
       <span class="move-panel__count" data-count="${kind}"></span>
     </div>
     <ul class="move-items" data-items="${kind}"></ul>
     ${writable ? `<details class="move-compose">
-      <summary>${{ tasks: 'Aufgabe hinzufügen', links: 'Link hinzufügen', ideas: 'Idee hinzufügen' }[kind]}</summary>
+      <summary><span aria-hidden="true">＋</span> ${{ tasks: 'Aufgabe hinzufügen', links: 'Link speichern', ideas: 'Idee festhalten' }[kind]}</summary>
       <form data-form="${kind}">${formFields}
         <button type="submit" class="btn btn--primary btn--sm">Hinzufügen</button>
       </form>
@@ -43,7 +44,7 @@ function taskHtml(task, writable) {
   const done = task.status === 'done';
   const date = task.due_date ? new Date(`${task.due_date.slice(0, 10)}T12:00:00`) : null;
   return `<li class="move-item move-item--task${done ? ' is-done' : ''}">
-    ${writable ? `<input type="checkbox" data-task="${idOf(task.id)}" aria-label="${esc(task.title)}"${done ? ' checked' : ''}>` : ''}
+    ${writable ? `<input type="checkbox" data-task="${idOf(task.id)}" aria-label="${esc(task.title)} erledigt"${done ? ' checked' : ''}>` : '<span class="move-task-marker" aria-hidden="true">✓</span>'}
     <div>
       <a href="/tasks?open=${idOf(task.id)}" data-open="/tasks?open=${idOf(task.id)}">${esc(task.title)}</a>
       ${date && !Number.isNaN(date.getTime()) ? `<small>Fällig am ${esc(dateFormat.format(date))}</small>` : ''}
@@ -110,15 +111,20 @@ export async function render(container, { signal } = {}) {
     <h1 class="page-toolbar__title">Umzug</h1>
   </div>
   <div class="move-page page-scrollport" data-scroll-port="umzug">
-    <div class="move-rooms">
-      <nav class="move-room-tabs" aria-label="Räume"></nav>
-      ${manageRooms ? '<button type="button" class="btn btn--secondary btn--sm" data-room-add aria-expanded="false">+ Raum</button>' : ''}
+    <header class="move-hero">
+      <div><p class="move-eyebrow">EUER NEUES ZUHAUSE</p><h2>Alles für den Umzug<br><em>an einem Ort.</em></h2>
+      <p class="move-hero__intro">Plant gemeinsam, behaltet Aufgaben im Blick und sammelt Ideen für jeden Raum.</p></div>
+      <div class="move-hero__stat"><strong data-total-rooms>${rooms.length}</strong><span>Räume in Planung</span></div>
+    </header>
+    <div class="move-room-bar"><div><span class="move-eyebrow">RÄUME</span><p>Wähle einen Bereich aus</p></div>
+      ${manageRooms ? '<button type="button" class="move-add-button" data-room-add aria-expanded="false">＋ Raum anlegen</button>' : ''}
     </div>
+    <nav class="move-room-tabs" aria-label="Räume"></nav>
     ${manageRooms ? `<form class="move-add-room" data-form="room" hidden>
       <label>Raumname<input class="form-input" name="title" placeholder="z. B. Arbeitszimmer" maxlength="40" required></label>
       <button type="submit" class="btn btn--primary btn--sm">Raum anlegen</button>
     </form>` : ''}
-    <p class="move-status" role="status"></p>
+    <p class="move-status" role="status" aria-live="polite"></p>
     <div class="move-board"></div>
   </div>`);
 
@@ -130,12 +136,16 @@ export async function render(container, { signal } = {}) {
   signal?.addEventListener('abort', () => previewObserver?.disconnect(), { once: true });
   const updateTabs = () => {
     tabs.replaceChildren();
-    tabs.insertAdjacentHTML('beforeend', rooms.map(item => `<button type="button" class="filter-chip${item.id === room?.id ? ' filter-chip--active' : ''}" data-room="${idOf(item.id)}" aria-pressed="${item.id === room?.id}">${esc(item.name.slice(roomPrefix.length))}</button>`).join(''));
+    tabs.insertAdjacentHTML('beforeend', rooms.map(item => `<button type="button" class="move-room-tab${item.id === room?.id ? ' is-active' : ''}" data-room="${idOf(item.id)}" aria-pressed="${item.id === room?.id}"><span class="move-room-tab__dot" aria-hidden="true"></span>${esc(item.name.slice(roomPrefix.length))}</button>`).join(''));
+    container.querySelector('[data-total-rooms]').textContent = String(rooms.length);
   };
 
   function drawTasks() {
     fill(board.querySelector('[data-items="tasks"]'), tasks.map(task => taskHtml(task, !readonly)), 'Noch keine Aufgaben.');
     board.querySelector('[data-count="tasks"]').textContent = `${tasks.filter(task => task.status === 'done').length}/${tasks.length} erledigt`;
+    const done = tasks.filter(task => task.status === 'done').length;
+    board.querySelector('[data-progress-text]').textContent = tasks.length ? `${done} von ${tasks.length} Aufgaben erledigt` : 'Noch keine Aufgaben';
+    board.querySelector('[data-progress-bar]').style.width = `${tasks.length ? done / tasks.length * 100 : 0}%`;
   }
 
   function drawNotes() {
@@ -151,6 +161,7 @@ export async function render(container, { signal } = {}) {
     fill(board.querySelector('[data-items="ideas"]'), ideas, 'Noch keine Ideen.');
     board.querySelector('[data-count="links"]').textContent = String(links.length);
     board.querySelector('[data-count="ideas"]').textContent = String(ideas.length);
+    board.querySelector('[data-note-summary]').textContent = `${links.length} Links · ${ideas.length} Ideen`;
     previewObserver?.disconnect();
     if (!('IntersectionObserver' in window)) return;
     const observer = new IntersectionObserver(entries => {
@@ -186,6 +197,9 @@ export async function render(container, { signal } = {}) {
     }
     try { sessionStorage.setItem(selectionKey, String(room.id)); } catch {}
     board.insertAdjacentHTML('beforeend', `
+      <div class="move-room-summary"><div><p class="move-eyebrow">AKTUELLER RAUM</p><h2>${esc(room.name.slice(roomPrefix.length))}</h2>
+        <p data-note-summary>Ideen und Links werden geladen …</p></div>
+        <div class="move-progress"><span data-progress-text>Aufgaben werden geladen …</span><div class="move-progress__track"><span data-progress-bar></span></div></div></div>
       ${sectionHtml('Aufgaben', 'tasks', !readonly, '<label>Aufgabe<input class="form-input" name="title" maxlength="200" required></label><label>Fällig am (optional)<input class="form-input" name="due" type="date"></label>')}
       ${sectionHtml('Linksammlung', 'links', !readonly, '<label>Link<input class="form-input" name="url" type="url" placeholder="https://…" required maxlength="2000"></label><label>Titel (optional)<input class="form-input" name="title" maxlength="100"></label>')}
       ${sectionHtml('Ideen', 'ideas', !readonly, '<label>Titel<input class="form-input" name="title" maxlength="100" required></label><label>Beschreibung<textarea class="form-input" name="body" rows="3" maxlength="10000" required></textarea></label>')}`);

@@ -13,6 +13,7 @@ function patch(path, changes) {
 }
 
 copyFileSync(new URL('./features/share-inbox.js', import.meta.url), 'public/utils/blanzis-share-inbox.js');
+copyFileSync(new URL('./features/share-fallback.js', import.meta.url), 'public/utils/blanzis-share-fallback.js');
 
 patch('public/sw.js', [
   ['&& key !== API_CACHE)', "&& key !== API_CACHE && key !== 'blanzis-share-inbox')"],
@@ -91,6 +92,12 @@ import { takeShareDraft } from '/utils/blanzis-share-inbox.js';`],
           .map((input) => Number(input.value));
         const sharedRoom = Number(panel.querySelector('#blanzis-share-room')?.value);
         if (sharedRoom > 0 && !category_ids.includes(sharedRoom)) category_ids.push(sharedRoom);`],
+]);
+
+patch('server/index.js', [
+  ['app.use(express.static(STATIC_DIR, {', `${readFileSync(new URL('./features/share-server.js', import.meta.url), 'utf8')}
+
+app.use(express.static(STATIC_DIR, {`],
 ]);
 
 patch('server/routes/tasks.js', [

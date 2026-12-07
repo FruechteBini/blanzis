@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "umzug",
   "name": "Umzug",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Gemeinsame Aufgaben, Links und Ideen für jeden Raum im neuen Haus.",
   "entry": "index.js",
   "style": "style.css",
