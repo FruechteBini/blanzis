@@ -78,26 +78,70 @@ patch('public/pages/notes.js', [
   ["import { esc, renderMarkdownLight } from '/utils/html.js';", `import { esc, renderMarkdownLight } from '/utils/html.js';
 import { takeShareDraft } from '/utils/blanzis-share-inbox.js';`],
   ['  openNoteFromQuery();', `  openNoteFromQuery();
-  if (!readOnly()) takeShareDraft().then(draft => {
-    if (draft && !signal?.aborted) openNoteModal({ mode: 'create', draft });
+  if (!readOnly()) takeShareDraft().then(async draft => {
+    if (!draft || signal?.aborted) return;
+    const link = sharedLinkUrl(draft);
+    if (link) {
+      try {
+        const preview = await api.get('/notes/link-metadata?url=' + encodeURIComponent(link));
+        draft.title = preview.data?.title?.trim().slice(0, 100) || draft.title || new URL(link).hostname;
+        draft.preview = preview.data;
+      } catch { draft.title ||= new URL(link).hostname; }
+    }
+    if (!signal?.aborted) openNoteModal({ mode: 'create', draft });
   }).catch(() => window.yuvomi?.showToast(t('common.errorGeneric'), 'danger'));`],
   ['function openNoteModal({ mode, note = null, projectCategoryId = null }) {', 'function openNoteModal({ mode, note = null, projectCategoryId = null, draft = null }) {'],
-  ['    <div class="form-group note-editor__title">', '    ${draft ? shareDestinationMarkup(state.categories) : \'\'}\n    <div class="form-group note-editor__title">'],
+  ['    <div class="form-group note-editor__title">', '    ${draft ? shareDestinationMarkup(state.categories, draft) : \'\'}\n    <div class="form-group note-editor__title">'],
   ["value=\"${esc(isEdit && note.title ? note.title : '')}\"", "value=\"${esc(isEdit ? note.title || '' : draft?.title || '')}\""],
   ["${esc(isEdit ? note.content : '')}</textarea>", "${esc(isEdit ? note.content : draft?.content || '')}</textarea>"],
   ['      const imageEditor = wireNoteImageEditor(panel, note);', `      const imageEditor = wireNoteImageEditor(panel, note);
-      if (draft?.images.length) imageEditor.addFiles(draft.images);`],
+      if (draft?.images.length) imageEditor.addFiles(draft.images);
+      if (draft) wireShareDestination(panel);`],
+  ["        const title   = panel.querySelector('#note-title').value.trim() || null;", "        let title   = panel.querySelector('#note-title').value.trim() || null;"],
+  ["        const cnt     = panel.querySelector('#note-content').value.trim();", "        let cnt     = panel.querySelector('#note-content').value.trim();"],
   [`        const category_ids = [...panel.querySelectorAll('input[name="note-category"]:checked')]
           .map((input) => Number(input.value));`, `        const category_ids = [...panel.querySelectorAll('input[name="note-category"]:checked')]
           .map((input) => Number(input.value));
-        const sharedRoom = Number(panel.querySelector('#blanzis-share-room')?.value);
-        if (sharedRoom > 0 && !category_ids.includes(sharedRoom)) category_ids.push(sharedRoom);`],
+        const selected = draft ? shareSelection(panel) : null;
+        const linkUrl = draft ? sharedLinkUrl(draft) : null;
+        if (selected) {
+          category_ids.splice(0, category_ids.length, ...(selected.categoryId ? [selected.categoryId] : []));
+          if (selected.target === 'moving' && !selected.categoryId) {
+            panel.querySelector('#blanzis-share-room')?.focus();
+            return;
+          }
+          if (selected.target === 'moving' && selected.kind === 'links') {
+            if (!linkUrl) { reportFieldError(panel.querySelector('#note-content'), 'Bitte einen Link teilen oder Idee auswählen.'); return; }
+            if (!cnt.endsWith(linkUrl)) cnt = [cnt, linkUrl].filter(Boolean).join('\\n\\n');
+          }
+          if (selected.target === 'moving' && selected.kind === 'ideas') title = '✦ ' + (title || 'Idee');
+        }`],
+  ["            const res = await api.post('/notes', { title, content: cnt, color, pinned, category_ids, ...readAccessFields(panel), ...imageEditor.payload() });", `            const shareAccess = selected?.target === 'moving' ? { visibility: 'all' }
+              : selected?.categoryId && state.categories.find(item => item.id === selected.categoryId)?.scope === 'personal' ? { visibility: 'private' } : {};
+            const res = await api.post('/notes', { title, content: cnt, color, pinned, category_ids,
+              ...readAccessFields(panel), ...shareAccess, ...imageEditor.payload() });`],
 ]);
 
 patch('server/index.js', [
   ['app.use(express.static(STATIC_DIR, {', `${readFileSync(new URL('./features/share-server.js', import.meta.url), 'utf8')}
 
 app.use(express.static(STATIC_DIR, {`],
+]);
+
+patch('server/routes/notes.js', [
+  ["router.get('/:id/link-previews', async (req, res) => {", `router.get('/link-metadata', async (req, res) => {
+  const raw = typeof req.query.url === 'string' ? req.query.url : '';
+  let url;
+  try { url = new URL(raw); } catch { return res.status(400).json({ error: 'Invalid URL.', code: 400 }); }
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
+    return res.status(400).json({ error: 'Invalid URL.', code: 400 });
+  }
+  const data = await noteLinkPreviews(url.href, true);
+  res.set('Cache-Control', 'private, no-store');
+  res.json({ data: data.find(item => item.url === url.href) || null });
+});
+
+router.get('/:id/link-previews', async (req, res) => {`],
 ]);
 
 patch('server/routes/tasks.js', [

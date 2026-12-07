@@ -150,3 +150,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.blanzis-share-destination { display: grid; gap: .55rem; padding: 1rem; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-lg); background: var(--color-surface); }
+.blanzis-share-destination > div { display: grid; gap: .35rem; }
+.blanzis-share-destination > div[hidden] { display: none; }

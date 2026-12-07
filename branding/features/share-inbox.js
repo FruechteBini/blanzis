@@ -32,6 +32,7 @@ export async function takeShareDraft() {
   return {
     title: String(data.get('title') || '').trim().slice(0, 100),
     content: [text, url && !text.includes(url) ? url : ''].filter(Boolean).join('\n\n').slice(0, 10000),
+    url,
     images: data.getAll('images').filter(item => item instanceof File && item.size > 0),
   };
 }

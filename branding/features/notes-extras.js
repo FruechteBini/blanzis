@@ -194,18 +194,58 @@ export function noteMediaMarkup() {
   return '<div class="blanzis-note-media" data-blanzis-note-media></div>';
 }
 
-export function shareDestinationMarkup(categories) {
+export function shareDestinationMarkup(categories, draft = null) {
   const prefix = 'Umzug · ';
   const rooms = categories.filter(category => category.scope === 'household' && category.name.startsWith(prefix));
-  if (!rooms.length) return '';
-  return `<div class="form-group">
-    <label class="form-label" for="blanzis-share-room">${words('Teilen nach', 'Share to')}</label>
-    <select class="form-input" id="blanzis-share-room">
-      <option value="">${words('Notizen', 'Notes')}</option>
-      <optgroup label="Umzug">${rooms.map(({ id, name }) =>
-        `<option value="${Number(id)}">${esc(name.slice(prefix.length))}</option>`).join('')}</optgroup>
+  const noteCategories = categories.filter(category => !(category.scope === 'household' && category.name.startsWith(prefix)));
+  const hasLink = Boolean(sharedLinkUrl(draft));
+  return `<div class="form-group blanzis-share-destination">
+    <label class="form-label" for="blanzis-share-target">${words('Teilen nach', 'Share to')}</label>
+    <select class="form-input" id="blanzis-share-target">
+      <option value="notes">${words('Notizen', 'Notes')}</option>
+      <option value="moving"${rooms.length ? '' : ' disabled'}>${words('Umzug', 'Moving')}</option>
     </select>
+    <div data-share-notes><label class="form-label" for="blanzis-share-category">${words('Kategorie', 'Category')}</label>
+      <select class="form-input" id="blanzis-share-category"><option value="">${words('Ohne Kategorie', 'No category')}</option>
+        ${noteCategories.map(({ id, name, scope }) => `<option value="${Number(id)}">${scope === 'household' ? '⌂ ' : ''}${esc(name)}</option>`).join('')}
+      </select></div>
+    <div data-share-moving hidden><label class="form-label" for="blanzis-share-room">${words('Raum', 'Room')}</label>
+      <select class="form-input" id="blanzis-share-room">${rooms.map(({ id, name }) =>
+        `<option value="${Number(id)}">${esc(name.slice(prefix.length))}</option>`).join('')}</select>
+      <label class="form-label" for="blanzis-share-kind">${words('Ablegen als', 'Save as')}</label>
+      <select class="form-input" id="blanzis-share-kind"><option value="links"${hasLink ? ' selected' : ''}>${words('Linksammlung', 'Links')}</option>
+        <option value="ideas"${hasLink ? '' : ' selected'}>${words('Idee', 'Idea')}</option></select></div>
   </div>`;
+}
+
+export function wireShareDestination(panel) {
+  const target = panel.querySelector('#blanzis-share-target');
+  if (!target) return;
+  const normalPicker = panel.querySelector('.note-category-editor');
+  if (normalPicker) normalPicker.style.display = 'none';
+  const update = () => {
+    panel.querySelector('[data-share-notes]').hidden = target.value !== 'notes';
+    panel.querySelector('[data-share-moving]').hidden = target.value !== 'moving';
+  };
+  target.addEventListener('change', update);
+  update();
+}
+
+export function shareSelection(panel) {
+  const target = panel.querySelector('#blanzis-share-target')?.value || 'notes';
+  return { target, categoryId: Number(panel.querySelector(target === 'moving' ? '#blanzis-share-room' : '#blanzis-share-category')?.value || 0),
+    kind: panel.querySelector('#blanzis-share-kind')?.value || 'links' };
+}
+
+export function sharedLinkUrl(draft) {
+  const candidates = [draft?.url, ...(draft?.content?.match(/https?:\/\/[^\s<>]+/gi) || [])].filter(Boolean);
+  for (const candidate of candidates) {
+    try {
+      const url = new URL(candidate.replace(/[.,;!?)]+$/, ''));
+      if (['https:', 'http:'].includes(url.protocol) && !url.username && !url.password) return url.href;
+    } catch { /* Ignore text that only resembles a URL. */ }
+  }
+  return null;
 }
 
 export function renderNoteMedia(container, note, content = note?.content) {

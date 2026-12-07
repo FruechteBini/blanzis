@@ -16,6 +16,7 @@ function webUrl(value) {
 }
 
 function noteLink(note) {
+  if (note.title?.startsWith('✦ ')) return null;
   const lines = (note.content?.trim() || '').split('\n');
   const last = lines.pop().trim();
   if (!/^https?:\/\/[^\s<>]+$/i.test(last)) return null;
@@ -77,7 +78,7 @@ function ideaHtml(note) {
   const path = `/notes?open=${idOf(note.id)}`;
   return `<li class="move-item">
     <a class="move-idea" href="${path}" data-open="${path}">
-      <strong>${esc(note.title || note.preview_images?.[0]?.filename || 'Idee')}</strong>
+      <strong>${esc(note.title?.replace(/^✦ /, '') || note.preview_images?.[0]?.filename || 'Idee')}</strong>
       ${note.content ? `<span>${esc(note.content)}</span>` : ''}
       ${noteImages(note)}
     </a>
@@ -111,11 +112,6 @@ export async function render(container, { signal } = {}) {
     <h1 class="page-toolbar__title">Umzug</h1>
   </div>
   <div class="move-page page-scrollport" data-scroll-port="umzug">
-    <header class="move-hero">
-      <div><p class="move-eyebrow">EUER NEUES ZUHAUSE</p><h2>Alles für den Umzug<br><em>an einem Ort.</em></h2>
-      <p class="move-hero__intro">Plant gemeinsam, behaltet Aufgaben im Blick und sammelt Ideen für jeden Raum.</p></div>
-      <div class="move-hero__stat"><strong data-total-rooms>${rooms.length}</strong><span>Räume in Planung</span></div>
-    </header>
     <div class="move-room-bar"><div><span class="move-eyebrow">RÄUME</span><p>Wähle einen Bereich aus</p></div>
       ${manageRooms ? '<button type="button" class="move-add-button" data-room-add aria-expanded="false">＋ Raum anlegen</button>' : ''}
     </div>
@@ -137,7 +133,6 @@ export async function render(container, { signal } = {}) {
   const updateTabs = () => {
     tabs.replaceChildren();
     tabs.insertAdjacentHTML('beforeend', rooms.map(item => `<button type="button" class="move-room-tab${item.id === room?.id ? ' is-active' : ''}" data-room="${idOf(item.id)}" aria-pressed="${item.id === room?.id}"><span class="move-room-tab__dot" aria-hidden="true"></span>${esc(item.name.slice(roomPrefix.length))}</button>`).join(''));
-    container.querySelector('[data-total-rooms]').textContent = String(rooms.length);
   };
 
   function drawTasks() {
@@ -171,6 +166,7 @@ export async function render(container, { signal } = {}) {
         api.get(`/notes/${idOf(target.dataset.preview)}/link-previews?first=1`).then(({ data }) => {
           if (signal?.aborted || !target.isConnected) return;
           const preview = data?.find(entry => entry.url === target.href);
+          if (preview?.title) target.querySelector('strong').textContent = preview.title;
           if (/^data:image\/(jpeg|png|webp);base64,/.test(preview?.thumbnail || '')) {
             const picture = document.createElement('img');
             picture.src = preview.thumbnail;
@@ -199,6 +195,7 @@ export async function render(container, { signal } = {}) {
     board.insertAdjacentHTML('beforeend', `
       <div class="move-room-summary"><div><p class="move-eyebrow">AKTUELLER RAUM</p><h2>${esc(room.name.slice(roomPrefix.length))}</h2>
         <p data-note-summary>Ideen und Links werden geladen …</p></div>
+        ${manageRooms ? `<details class="move-room-remove"><summary>Raum entfernen</summary><p>Notizen und Aufgaben bleiben erhalten, erscheinen aber nicht mehr in diesem Raum.</p><button type="button" class="move-remove-button" data-room-delete="${idOf(room.id)}">Raum endgültig entfernen</button></details>` : ''}
         <div class="move-progress"><span data-progress-text>Aufgaben werden geladen …</span><div class="move-progress__track"><span data-progress-bar></span></div></div></div>
       ${sectionHtml('Aufgaben', 'tasks', !readonly, '<label>Aufgabe<input class="form-input" name="title" maxlength="200" required></label><label>Fällig am (optional)<input class="form-input" name="due" type="date"></label>')}
       ${sectionHtml('Linksammlung', 'links', !readonly, '<label>Link<input class="form-input" name="url" type="url" placeholder="https://…" required maxlength="2000"></label><label>Titel (optional)<input class="form-input" name="title" maxlength="100"></label>')}
@@ -230,6 +227,24 @@ export async function render(container, { signal } = {}) {
     roomForm.hidden = !roomForm.hidden;
     addRoom.setAttribute('aria-expanded', String(!roomForm.hidden));
     if (!roomForm.hidden) roomForm.elements.title.focus();
+  }, events);
+
+  board.addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-room-delete]');
+    if (!button || !manageRooms || saving || idOf(button.dataset.roomDelete) !== room?.id) return;
+    const removed = room;
+    saving = button.disabled = true;
+    status.textContent = '';
+    try {
+      await api.delete(`/notes/categories/${idOf(removed.id)}`);
+      if (signal?.aborted) return;
+      const index = rooms.findIndex(item => item.id === removed.id);
+      if (index >= 0) rooms.splice(index, 1);
+      await selectRoom(rooms[index] ?? rooms[index - 1] ?? null);
+      status.textContent = `${removed.name.slice(roomPrefix.length)} wurde entfernt.`;
+    } catch {
+      if (!signal?.aborted) status.textContent = 'Der Raum konnte nicht entfernt werden.';
+    } finally { saving = false; if (button.isConnected) button.disabled = false; }
   }, events);
 
   container.addEventListener('submit', async (event) => {
@@ -266,7 +281,14 @@ export async function render(container, { signal } = {}) {
         }
         const content = url?.href ?? String(values.get('body') || '').trim();
         if (!content) return;
-        const { data: created } = await api.post('/notes', { title: title || url.hostname, content, category_ids: [room.id], visibility: 'all' });
+        let linkTitle = title || url?.hostname;
+        if (url && !title) {
+          try {
+            const preview = await api.get(`/notes/link-metadata?url=${encodeURIComponent(url.href)}`);
+            linkTitle = preview.data?.title?.trim().slice(0, 100) || linkTitle;
+          } catch { /* The link can still be saved with its domain as title. */ }
+        }
+        const { data: created } = await api.post('/notes', { title: linkTitle, content, category_ids: [room.id], visibility: 'all' });
         if (signal?.aborted) return;
         notes = [created, ...notes];
         drawNotes();

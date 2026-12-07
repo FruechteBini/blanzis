@@ -22,6 +22,8 @@ Die erste Version `v2.93.0-blanzis.1` verwendet Yuvomi `v2.93.0` und das Docker-
 
 `v2.93.0-blanzis.10` nimmt Android-Teilen auch dann an, wenn beim Öffnen noch kein Service Worker die App kontrolliert. Das Umzugsmodul `1.2.0` hat eine neue Raumübersicht mit Fortschritt und klareren Eingaben.
 
+`v2.93.0-blanzis.11` bietet beim Teilen eine Auswahl für Notizkategorien oder Umzugsräume und dort für Linksammlung oder Idee. Linktitel und Vorschaubilder stammen aus der vorhandenen Metadatenfunktion. Im Umzugsmodul `1.3.0` können Räume hinzugefügt und entfernt werden; der große Banner entfällt.
+
 ## Frontend bauen
 
 Unter Windows mit Node.js 24 und npm aus dem Projektverzeichnis ausführen. Das Skript lädt den festgelegten Upstream-Release und prüft seine SHA-256-Prüfsumme. Mit `-SourceArchive` kann ein vorhandenes Archiv desselben Releases verwendet werden.
@@ -37,7 +39,7 @@ Das Ergebnis liegt unter `branding/frontend.tar.gz` und enthält die gebaute Obe
 Die Betriebsdateien liegen unter `/volume1/docker/yuvomi`. Das Image wird auf der NAS gebaut. Die vorhandene Compose-Datei definiert Volumes, Umgebungsvariablen und das Cloudflare-Tunnelnetz.
 
 1. Übertrage `branding/Dockerfile`, `branding/apply-branding.mjs`, `branding/.dockerignore` und `branding/frontend.tar.gz` nach `/volume1/docker/yuvomi/branding/`.
-2. Baue dort das Image mit `/usr/local/bin/docker build --tag blanzis:2.93.0-10 .` mit den üblichen Docker-Rechten.
+2. Baue dort das Image mit `/usr/local/bin/docker build --tag blanzis:2.93.0-11 .` mit den üblichen Docker-Rechten.
 3. Setze im vorhandenen Compose-Projekt den gewünschten Image-Tag und aktualisiere den Dienst mit `/usr/local/bin/docker compose up -d --no-build --pull never --wait`.
 4. Prüfe den Containerstatus sowie `/health` und `/manifest.webmanifest` auf der öffentlichen Domain. Das Manifest soll `Blanzis` als `name` und `short_name` liefern.
 
