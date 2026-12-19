@@ -5,4 +5,4 @@ RUN rm -rf /app/dist
 ADD frontend.tar.gz ./
 COPY apply-branding.mjs /usr/local/share/apply-branding.mjs
 RUN node /usr/local/share/apply-branding.mjs server
-ENV APP_BUILD_REVISION=blanzis-2.93.0-13
+ENV APP_BUILD_REVISION=blanzis-2.93.0-14

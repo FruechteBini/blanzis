@@ -17,6 +17,19 @@ patch('server/services/birthdays.js',
   // notifications; the birthday remains an annual calendar event.
   if (!sourceDate) {`);
 
+patch('server/services/birthdays.js',
+  `const BIRTHDAY_COLOR = '#E11D48';`,
+  `const BIRTHDAY_COLOR = '#587DCE';`);
+
+patch('public/utils/birthday-event.js',
+  `  return {
+    ...ev,
+    title: t('birthdays.calendarEventTitle', { name }),`,
+  `  return {
+    ...ev,
+    color: '#587DCE',
+    title: t('birthdays.calendarEventTitle', { name }),`);
+
 patch('server/routes/calendar/read.js',
   `import { birthdaysSwitchedOff, notBirthdayEventSql } from '../../services/household-modules.js';`,
   `import { birthdaysSwitchedOff, notBirthdayEventSql } from '../../services/household-modules.js';
