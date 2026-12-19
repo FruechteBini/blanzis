@@ -26,6 +26,8 @@ Die erste Version `v2.93.0-blanzis.1` verwendet Yuvomi `v2.93.0` und das Docker-
 
 `v2.93.0-blanzis.12` öffnet die Teilen-Auswahl sofort und ergänzt den Seitentitel im Hintergrund, sofern er noch nicht von Hand geändert wurde.
 
+`v2.93.0-blanzis.13` zeigt Geburtstage unabhängig von der Benachrichtigungseinstellung jährlich als Kalendertermine an und entfernt Umzugsnotizen aus der normalen Notizübersicht.
+
 ## Frontend bauen
 
 Unter Windows mit Node.js 24 und npm aus dem Projektverzeichnis ausführen. Das Skript lädt den festgelegten Upstream-Release und prüft seine SHA-256-Prüfsumme. Mit `-SourceArchive` kann ein vorhandenes Archiv desselben Releases verwendet werden.
