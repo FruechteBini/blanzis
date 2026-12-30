@@ -41,6 +41,8 @@ Die erste Version `v2.93.0-blanzis.1` verwendet Yuvomi `v2.93.0` und das Docker-
 
 Der OAuth-Server akzeptiert die veröffentlichte ChatGPT-Client-Metadaten-URL mit ihrer stabilen Callback-Adresse. `BASE_URL` muss die öffentliche HTTPS-Adresse sein. Erneuerungstokens laufen nach 30 Tagen ab; beim Erneuern werden beide Tokens ausgetauscht. Der OAuth-Widerruf sperrt den Zugriff. `branding/test-mcp-oauth.mjs` prüft den vollständigen Ablauf auf einer leeren Testinstanz.
 
+Für schreibende MCP-Werkzeuge muss der Container die eigene REST-API lokal erreichen. In der NAS-Compose-Datei steht dafür `MCP_INTERNAL_BASE_URL=http://127.0.0.1:3000`. Ohne diese Einstellung verwendet die REST-Brücke `BASE_URL`; OAuth-Tokens sind am öffentlichen REST-Anschluss bewusst gesperrt, sodass Lesezugriffe funktionieren, Schreibzugriffe aber mit „Not authenticated“ scheitern.
+
 ## Frontend bauen
 
 Unter Windows mit Node.js 24 und npm aus dem Projektverzeichnis ausführen. Das Skript lädt den festgelegten Upstream-Release und prüft seine SHA-256-Prüfsumme. Mit `-SourceArchive` kann ein vorhandenes Archiv desselben Releases verwendet werden.
