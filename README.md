@@ -30,6 +30,17 @@ Die erste Version `v2.93.0-blanzis.1` verwendet Yuvomi `v2.93.0` und das Docker-
 
 `v2.93.0-blanzis.14` zeigt Geburtstage im Kalender in Blau an, auch wenn ältere Termine noch eine andere Farbe gespeichert haben.
 
+`v2.93.0-blanzis.15` ergänzt OAuth 2.1 für den MCP-Endpunkt. Die Freigabe ist an das angemeldete Blanzis-Konto gebunden. Die Zugangstokens gelten am öffentlichen Anschluss nur für MCP; die interne REST-Brücke kann sie über Loopback verwenden. Codes und Tokens werden gehasht gespeichert. Bestehende API-Tokens funktionieren weiter.
+
+## Blanzis in ChatGPT verbinden
+
+1. In ChatGPT **Plugins** → **+** → **Benutzerdefinierten MCP-Server hinzufügen** öffnen.
+2. Name `Blanzis`, Server-URL `https://familie.korbsta.com/mcp` und Authentifizierung **OAuth** wählen.
+3. Die Warnung prüfen, den Server erstellen und die OAuth-Anmeldung starten. Auf der Blanzis-Freigabeseite mit dem eigenen Konto anmelden und **Zugriff erlauben** wählen. Die Freigabe übernimmt die Rechte dieses Kontos, einschließlich Schreibzugriff.
+4. Nach dem Verbinden in einem neuen Chat `@Blanzis` auswählen und einen lesenden MCP-Aufruf testen.
+
+Der OAuth-Server akzeptiert die veröffentlichte ChatGPT-Client-Metadaten-URL mit ihrer stabilen Callback-Adresse. `BASE_URL` muss die öffentliche HTTPS-Adresse sein. Erneuerungstokens laufen nach 30 Tagen ab; beim Erneuern werden beide Tokens ausgetauscht. Der OAuth-Widerruf sperrt den Zugriff. `branding/test-mcp-oauth.mjs` prüft den vollständigen Ablauf auf einer leeren Testinstanz.
+
 ## Frontend bauen
 
 Unter Windows mit Node.js 24 und npm aus dem Projektverzeichnis ausführen. Das Skript lädt den festgelegten Upstream-Release und prüft seine SHA-256-Prüfsumme. Mit `-SourceArchive` kann ein vorhandenes Archiv desselben Releases verwendet werden.
@@ -45,7 +56,7 @@ Das Ergebnis liegt unter `branding/frontend.tar.gz` und enthält die gebaute Obe
 Die Betriebsdateien liegen unter `/volume1/docker/yuvomi`. Das Image wird auf der NAS gebaut. Die vorhandene Compose-Datei definiert Volumes, Umgebungsvariablen und das Cloudflare-Tunnelnetz.
 
 1. Übertrage `branding/Dockerfile`, `branding/apply-branding.mjs`, `branding/.dockerignore` und `branding/frontend.tar.gz` nach `/volume1/docker/yuvomi/branding/`.
-2. Baue dort das Image mit `/usr/local/bin/docker build --tag blanzis:2.93.0-12 .` mit den üblichen Docker-Rechten.
+2. Baue dort das Image mit `/usr/local/bin/docker build --tag blanzis:2.93.0-15 .` mit den üblichen Docker-Rechten.
 3. Setze im vorhandenen Compose-Projekt den gewünschten Image-Tag und aktualisiere den Dienst mit `/usr/local/bin/docker compose up -d --no-build --pull never --wait`.
 4. Prüfe den Containerstatus sowie `/health` und `/manifest.webmanifest` auf der öffentlichen Domain. Das Manifest soll `Blanzis` als `name` und `short_name` liefern.
 
